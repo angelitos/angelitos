@@ -845,3 +845,101 @@ html:is(.access-navigation,.access-system-navigation) #cinemaHero>.image-caption
   #accessPanel :is(.access-close,.access-reset),#accessTrigger{transition:none!important}
  }
 }
+
+/* v234 · Presencia contextual, únicamente el año de la firma del pie.
+   La caja permanece fija; el halo cálido aparece solo ante la interacción. */
+@media(forced-colors:none){
+ html:not(.access-contrast,.access-system-contrast) #copyrightYear{
+  border-radius:5px;
+  transition:background-color 180ms ease-out,box-shadow 180ms ease-out,transform 180ms ease-out;
+ }
+ @media(hover:hover) and (pointer:fine){
+  html:not(.access-contrast,.access-system-contrast) #copyrightYear:hover{
+   background-color:#e1bbaa24;box-shadow:0 0 0 4px #e1bbaa24;
+  }
+ }
+ html:not(.access-contrast,.access-system-contrast) #copyrightYear:focus-visible{
+  background-color:#e1bbaa24;box-shadow:0 0 0 4px #e1bbaa24;
+ }
+ html:not(.access-contrast,.access-system-contrast) #copyrightYear:active{
+  background-color:#e1bbaa38;box-shadow:0 0 0 4px #e1bbaa38;
+ }
+ @media(prefers-reduced-motion:no-preference){
+  html:not(.access-motion,.access-system-motion,.access-contrast,.access-system-contrast) #copyrightYear:active{
+   transform:scale(.95);
+  }
+ }
+ html:is(.access-motion,.access-system-motion) #copyrightYear{transition:none}
+ @media(prefers-reduced-motion:reduce){
+  #copyrightYear{transition:none!important}
+ }
+}
+
+/* v235 · Atmósfera Sonora: verde suave en el control de narración.
+   Conserva su vibración, tamaño, ubicación, contraste reforzado y estados. */
+@media(forced-colors:none){
+ html:not(.access-contrast,.access-system-contrast) #imageListen{
+  color:#a8dfae;
+ }
+}
+
+/* v236 · Contacto inferior: mismo verde que narrar; un solo gesto al descubrirlo. */
+@media(forced-colors:none){
+ html:not(.access-contrast,.access-system-contrast) .location-contact{
+  color:#a8dfae;
+ }
+}
+@keyframes footer-contact-discovery{
+ 0%,84%,100%{transform:translateX(0)}
+ 12%,36%,60%{transform:translateX(-2.8px)}
+ 24%,48%,72%{transform:translateX(2.8px)}
+}
+@media(prefers-reduced-motion:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none){
+ html:not(.access-motion,.access-system-motion,.access-contrast,.access-system-contrast) .location-contact.is-contact-pulsing:not(:hover,:focus-visible,:active) .location-whatsapp{
+  animation:footer-contact-discovery 3s ease-in-out 1 both;
+ }
+}
+
+/* v238 · Recurso de reserva: contorno discontinuo, probado solo en el año.
+   Sin color semántico nuevo, sin movimiento adicional y sin cambiar su función. */
+@media(forced-colors:none){
+ html:not(.access-contrast,.access-system-contrast) .micro-contour-dashed{
+  border:1px dashed #e1bbaa85;
+  border-radius:999px;
+  padding:0 5px;
+  line-height:1.35;
+ }
+ html:not(.access-contrast,.access-system-contrast) #copyrightYear.micro-contour-dashed{
+  border-radius:999px;
+ }
+ html:not(.access-contrast,.access-system-contrast) .micro-contour-dashed:is(:hover,:focus-visible,:active){
+  border-color:#e1bbaa;
+ }
+}
+
+/* v239 · Credibilidad verificable: calificación agregada, una sola vez. */
+.google-rating-row{display:block;max-width:100%;margin-top:4px}
+.google-rating{display:inline-flex;align-items:center;gap:.6em;min-height:44px;max-width:100%;width:max-content;flex-wrap:wrap;pointer-events:auto;color:#e9ded6;text-decoration:none;font-size:clamp(.9375rem,1.25vw,1.0625rem);line-height:1.2;letter-spacing:.015em;border-radius:5px}
+.google-rating-value{font-weight:600;font-variant-numeric:tabular-nums}
+.google-rating-stars{display:inline-flex;align-items:center;gap:.12em;color:#e4bc7a;font-family:Arial,sans-serif;font-size:1.05em;letter-spacing:.12em;white-space:nowrap}
+.google-rating-partial{display:inline-block;position:relative;color:#796758;letter-spacing:0}
+.google-rating-partial>span{position:absolute;inset:0;overflow:hidden;width:80%;color:#e4bc7a}
+.google-rating-source{border-left:1px solid #e1bbaa80;padding-left:.6em;color:#ffffff}
+.google-rating-second-o{color:#b6aaa1}
+html:is(.access-contrast,.access-system-contrast) .google-rating-source{color:inherit}
+@media(forced-colors:active){.google-rating-source,.google-rating-second-o{color:inherit}}
+@media(hover:hover){.google-rating:hover .google-rating-source{text-decoration:underline;text-underline-offset:3px}}
+.google-rating:focus-visible{outline:2px solid #fff;outline-offset:3px;box-shadow:0 0 0 5px #211713}
+html:is(.access-contrast,.access-system-contrast) .google-rating{color:#fff}
+@media(forced-colors:active){.google-rating,.google-rating-stars,.google-rating-partial>span{color:LinkText}.google-rating-partial{color:GrayText}.google-rating-source{border-color:LinkText}.google-rating:focus-visible{outline:3px solid Highlight;box-shadow:none}}
+
+/* v240 · Una sola calificación global, centrada sobre el carrusel de testimonios. */
+#home .testimonials-content{display:flex;flex-direction:column;justify-content:center;min-height:inherit;gap:clamp(15px,3vw,23px);padding-top:max(calc(150px + env(safe-area-inset-top)),calc(var(--access-header,52px) + 68px));padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+#home .testimonials-content .google-rating-row{display:flex;justify-content:center;margin:0;padding-inline:clamp(20px,6vw,36px)}
+#home .testimonials-content .google-rating{justify-content:center;font-size:clamp(1rem,1.6vw,1.125rem)}
+#home .testimonials-content .testimonials-rail{min-height:0;flex:0 0 auto}
+#home .testimonials-content .testimonial-slide{padding-block:0}
+@media(max-width:620px){#home .testimonials-content{padding-top:max(calc(116px + env(safe-area-inset-top)),calc(var(--access-header,52px) + 56px));padding-bottom:calc(64px + env(safe-area-inset-bottom))}}
+@media(max-height:440px) and (orientation:landscape){#home .testimonials-content{gap:clamp(10px,3dvh,18px);padding-top:calc(100px + env(safe-area-inset-top));padding-bottom:calc(52px + env(safe-area-inset-bottom))}}
+html.access-large #home .testimonials-content{padding-top:max(calc(150px + env(safe-area-inset-top)),calc(var(--access-header,52px) + 70px))}
+html:is(.access-navigation,.access-system-navigation) #home .testimonials-content{padding-bottom:calc(120px + env(safe-area-inset-bottom))}

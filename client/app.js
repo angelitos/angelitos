@@ -117,11 +117,16 @@ function announceSlide(rail,i){
   $("#galleryStatus").textContent=type+" "+(i+1)+" de "+rail.children.length+(alt?": "+alt:author?": "+author:".");
  },180));
 }
+function signalSwipeState(state){
+ state.cue.dispatchEvent(new Event("angelitos:swipe-cue-state",{bubbles:true}));
+}
 function stopSwipe(state){
  if(!state)return;
+ const wasDemonstrating=state.cue.classList.contains("is-demonstrating");
  clearTimeout(state.timer);state.timer=null;
  state.animation=null;state.waitForEnd=false;
  state.cue.classList.remove("is-demonstrating");
+ if(wasDemonstrating){state.endedAt=performance.now();signalSwipeState(state);}
 }
 function pagerState(rail,fromScroll=false){
  if(!rail||!rail.clientWidth||!rail.children.length)return;
@@ -210,7 +215,7 @@ if(testimonialsRail){bindSwipeCue(testimonialsRail);bindPager(testimonialsRail);
 function setupSwipeDemonstrations(){
  const sections=[...document.querySelectorAll(".swipe-cue")].map(cue=>({
   cue,section:cue.closest(".experience-screen"),rail:document.getElementById(cue.getAttribute("aria-controls")),
-  shown:false,timer:null,animation:null,waitForEnd:false,startLeft:0
+  shown:false,timer:null,animation:null,waitForEnd:false,startLeft:0,endedAt:null
  }));
  sections.forEach(state=>{
   swipeStates.set(state.rail,state);
@@ -224,8 +229,9 @@ function setupSwipeDemonstrations(){
  const states=new Map(sections.map(state=>[state.section,state]));
  function update(state,ratio){
   if(ratio>=.65&&!state.shown){
-   state.shown=true;state.startLeft=state.rail.scrollLeft;
+   state.shown=true;state.startLeft=state.rail.scrollLeft;state.endedAt=null;
    state.cue.classList.add("is-demonstrating");
+   signalSwipeState(state);
    if(getComputedStyle(state.cue).animationName==="swipeCueReveal"){
     const animation=(state.cue.getAnimations?.()||[]).find(a=>a.animationName==="swipeCueReveal");
     if(animation?.finished){
@@ -811,8 +817,21 @@ if(imageListen&&imageListenSymbol&&imageListenEntry&&imageListenHint&&imageAudio
   imageListenSymbol.style.removeProperty("transform");
   imageListenSymbol.style.removeProperty("-webkit-transform");
  }
+ // La indicación de navegar tiene prioridad y conserva dos segundos de silencio visual.
+ function pulseSwipeState(){
+  return context&&context!=="angel"&&context!=="resumen"?swipeStates.get(narrationRail()):null;
+ }
+ function pulseSwipeReady(){
+  const state=pulseSwipeState();
+  return !state||(state.shown&&!state.cue.classList.contains("is-demonstrating")&&state.endedAt!==null);
+ }
+ function pulseDelay(now=performance.now()){
+  const state=pulseSwipeState();
+  const since=Math.max(pulseVisitStart,state?.endedAt??pulseVisitStart);
+  return Math.max(0,2000-(now-since));
+ }
  function pulseEligible(){
-  return !!context&&context===currentImage()&&!imageListenEntry.hidden&&!document.hidden&&!accessPanel.open&&
+  return pulseSwipeReady()&&!!context&&context===currentImage()&&!imageListenEntry.hidden&&!document.hidden&&!accessPanel.open&&
    !reducedMotion()&&!accessContrast.matches&&!accessForcedColors.matches&&!accessPreferences.contrast&&
    (!automaticEnabled()||automaticFallback)&&narrationStarts<2&&(!pulseVisitShown||pulseRunning)&&!pulseDismissed&&!isActive()&&!captionEnabled&&!readingFeedback&&!hover&&!transcriptHover&&!imageListen.matches(":focus-visible")&&
    accessNotice.hidden&&accessHint.hidden;
@@ -854,8 +873,9 @@ if(imageListen&&imageListenSymbol&&imageListenEntry&&imageListenHint&&imageAudio
   pulseStart=setTimeout(()=>{
    pulseStart=0;
    if(!pulseEligible())return;
+   if(pulseDelay()>0){syncPulse();return}
    runPulse();
-  },Math.max(0,2000-(performance.now()-pulseVisitStart)));
+  },pulseDelay());
  }
  function recordNarrationStart(){
   if(narrationStarted||loaded!==currentImage()||imageAudio.paused)return;
@@ -1054,6 +1074,7 @@ if(imageListen&&imageListenSymbol&&imageListenEntry&&imageListenHint&&imageAudio
  transcriptButton.addEventListener("focus",()=>{transcriptDismissed=false;syncHint()});
  transcriptButton.addEventListener("blur",()=>{transcriptDismissed=false;syncHint()});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(pulseStart||pulseRunning){pulseDismissed=true;clearPulse()}dismissed=true;transcriptDismissed=true;clearReadingFeedback();if(captionEnabled||captionFadeTimer!==null){setReadingPreference(false);closeCaption()}syncHint()}});
+ document.addEventListener("angelitos:swipe-cue-state",e=>{if(e.target===pulseSwipeState()?.cue)syncPulse()});
  touchLayout.addEventListener?.("change",syncHint);
  for(const query of [accessMedia,accessContrast,accessForcedColors])query.addEventListener?.("change",syncPulse);
  if("MutationObserver" in window){
@@ -1200,3 +1221,30 @@ document.querySelectorAll(".contact,.location-contact").forEach(link=>{
   document.dispatchEvent(new CustomEvent("angelitos:contact",{detail:{channel:"whatsapp"}}));
  });
 });
+
+// v236: una señal breve cuando se descubre el contacto inferior, sin mover su área táctil.
+const footerContact=$(".editorial-footer .location-contact");
+if(footerContact&&"IntersectionObserver" in window){
+ let contactDiscoveryTimer=null,contactDiscoveryShown=false;
+ const contactDiscoveryObserver=new IntersectionObserver(entries=>{
+  const entry=entries[entries.length-1];
+  clearTimeout(contactDiscoveryTimer);
+  if(contactDiscoveryShown||!entry.isIntersecting||entry.intersectionRatio<.75)return;
+  contactDiscoveryTimer=setTimeout(()=>{
+   if(document.hidden||reducedMotion()||accessContrast.matches||accessForcedColors.matches||accessPreferences.contrast||footerContact.matches(":hover,:focus-visible,:active"))return;
+   const rect=footerContact.getBoundingClientRect();
+   if(rect.top<0||rect.bottom>window.innerHeight)return;
+   contactDiscoveryShown=true;
+   footerContact.classList.add("is-contact-pulsing");
+   contactDiscoveryObserver.disconnect();
+  },2000);
+ },{threshold:[0,.75]});
+ contactDiscoveryObserver.observe(footerContact);
+ for(const event of ["animationend","animationcancel"])footerContact.querySelector(".location-whatsapp")?.addEventListener(event,()=>footerContact.classList.remove("is-contact-pulsing"));
+ for(const event of ["pointerdown","focus"])footerContact.addEventListener(event,()=>{
+  clearTimeout(contactDiscoveryTimer);
+  footerContact.classList.remove("is-contact-pulsing");
+  contactDiscoveryShown=true;
+  contactDiscoveryObserver.disconnect();
+ });
+}
