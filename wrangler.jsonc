@@ -2,11 +2,24 @@
   "name": "angelitos",
   "main": "index.js",
   "compatibility_date": "2026-12-26",
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": {
     "directory": "./client",
     "binding": "ASSETS",
     "run_worker_first": true,
     "not_found_handling": "none",
     "html_handling": "auto-trailing-slash"
+  },
+  "analytics_engine_datasets": [
+    {
+      "binding": "ANGELITOS_METRICS",
+      "dataset": "angelitos_metricas_pilot"
+    }
+  ],
+  "vars": {
+    "ANGELITOS_ANALYTICS_ENABLED": "true",
+    "ANGELITOS_PRIVACY_REVIEWED": "true",
+    "ANGELITOS_ABUSE_CONTROL_VERIFIED": "true"
   }
 }
